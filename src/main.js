@@ -6,7 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as S from './shaders.js';
 
-const VERSION = '20261208f';
+const VERSION = '20261208g';
 const FAMOUS = 'drircade';
 const SITES = [
   { slug: 'drircade', name: 'drircade', about: 'Arcade de mini-jogos', lat: 41.44, lon: -8.29, color: 0xffc35a },
@@ -678,16 +678,22 @@ async function open(slug) {
   const p = screenOf(i);
   portal.style.setProperty('--px', p.x + 'px');
   portal.style.setProperty('--py', p.y + 'px');
+  portal.style.clipPath = '';
   portal.style.visibility = 'visible';
   portal.setAttribute('aria-hidden', 'false');
   await animPortal(150, 0.75, (t) => t * t);
-  if (current === slug) running = false;
+  if (current !== slug) return;
+  running = false;
+  // a clip-path left on the open portal makes Chrome stop repainting parts of the
+  // site's WebGL iframe (half the screen shows the frozen planet), so drop it
+  portal.style.clipPath = 'none';
 }
 async function close() {
   if (!current) return;
   current = null;
   document.documentElement.style.overflow = '';
   running = true; loop.last = performance.now(); requestAnimationFrame(loop);
+  portal.style.clipPath = '';
   await animPortal(0, 0.55, easeOut);
   if (current) return;
   portal.style.visibility = 'hidden';

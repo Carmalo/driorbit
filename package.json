@@ -2,7 +2,7 @@
   "name": "driorbit",
   "private": true,
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --format=esm --outfile=site/assets/driorbit-20261208f.js"
+    "build": "esbuild src/main.js --bundle --minify --format=esm --outfile=site/assets/driorbit-20261208g.js"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
