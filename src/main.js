@@ -8,7 +8,7 @@ import * as S from './shaders.js';
 import { createClient } from '@supabase/supabase-js';
 import { initMusic, setInside, motion, lean, station, satellite, launch } from './music.js';
 
-const VERSION = '20261208j';
+const VERSION = '20261208m';
 const FAMOUS = 'drircade';
 const SITES = [
   { slug: 'drircade', name: 'drircade', about: 'Arcade de mini-jogos', lat: 41.44, lon: -8.29, color: 0xffc35a },
@@ -631,7 +631,7 @@ SITES.forEach((s, i) => {
       <span class="name">${s.name}</span>
       <span class="about">${s.about}</span>
     </span>
-    <span class="right"><span class="co">${coord(s)}</span><span class="dot" data-s="checking"></span></span>
+    <span class="right"><span class="seen" hidden>última visita</span><span class="co">${coord(s)}</span><span class="dot" data-s="checking"></span></span>
   </button>`;
   const btn = li.firstElementChild;
   btn.addEventListener('click', () => go(s.slug));
@@ -641,6 +641,71 @@ SITES.forEach((s, i) => {
   btn.addEventListener('blur', () => setHover(-1));
   listEl.appendChild(li);
 });
+/* ---------------- last visited ---------------- */
+const LAST_KEY = 'driorbit_last';
+const lastGet = () => { try { return localStorage.getItem(LAST_KEY); } catch { return null; } };
+const lastSet = (v) => { try { localStorage.setItem(LAST_KEY, v); } catch {} };
+function markLast() {
+  const last = lastGet();
+  listEl.querySelectorAll('.row').forEach((r, k) => {
+    const on = SITES[k].slug === last;
+    r.classList.toggle('last', on);
+    r.querySelector('.seen').hidden = !on;
+  });
+}
+markLast();
+
+/* ---------------- preview card ---------------- */
+const peek = document.createElement('div');
+peek.id = 'peek';
+peek.setAttribute('aria-hidden', 'true');
+peek.innerHTML = '<div class="pk-img"><img alt="" decoding="async"></div><div class="pk-t"><b></b><span></span></div>';
+document.body.appendChild(peek);
+const peekImg = peek.querySelector('img');
+let peekI = -1;
+function showPeek(i, anchor) {
+  if (i < 0 || mode !== 'orbit' || innerWidth < 900 || matchMedia('(pointer: coarse)').matches) { hidePeek(); return; }
+  const s = SITES[i];
+  if (peekI !== i) {
+    peekI = i;
+    peekImg.src = `./assets/previews/${s.slug}.webp?v=${VERSION}`;
+    peek.querySelector('b').textContent = s.name;
+    peek.querySelector('span').textContent = status[s.slug] === 'offline' ? 'Fora de órbita por agora' : 'Clica para entrar';
+    peek.style.setProperty('--c', '#' + new THREE.Color(s.color).getHexString());
+  }
+  const r = anchor.getBoundingClientRect(), W = 280, H = 214;
+  let x, y;
+  if (anchor.classList.contains('row')) { x = r.right + 20; y = r.top + r.height / 2 - H / 2; }
+  else { x = r.left + 14; y = r.bottom + 14; }
+  x = clamp(x, 12, innerWidth - W - 12); y = clamp(y, 64, innerHeight - H - 12);
+  peek.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  peek.classList.add('on');
+}
+function hidePeek() { peek.classList.remove('on'); }
+tagEls.forEach((t, i) => { t.addEventListener('mouseenter', () => showPeek(i, t)); t.addEventListener('mouseleave', hidePeek); });
+listEl.querySelectorAll('.row').forEach((r, i) => {
+  r.addEventListener('mouseenter', () => showPeek(i, r));
+  r.addEventListener('mouseleave', hidePeek);
+  r.addEventListener('focus', () => showPeek(i, r));
+  r.addEventListener('blur', hidePeek);
+});
+
+/* ---------------- keyboard: 1-5 open a site, arrows walk the stations ---------------- */
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || mode === 'portal' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= SITES.length) { e.preventDefault(); go(SITES[n - 1].slug); return; }
+  if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(e.key)) {
+    if (mode === 'intro') finishIntro(false);
+    const rows = [...listEl.querySelectorAll('.row')];
+    const at = rows.indexOf(document.activeElement);
+    const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
+    const next = at < 0 ? (step > 0 ? 0 : rows.length - 1) : (at + step + rows.length) % rows.length;
+    e.preventDefault();
+    rows[next].focus({ preventScroll: innerWidth >= 900 });
+  }
+});
+
 function setHover(i) {
   hoverI = i;
   if (mode === 'orbit') station(i);
@@ -703,11 +768,26 @@ async function open(slug) {
   $('#pco').textContent = coord(s);
   $('#popen').href = `./${s.slug}/`;
   frameWrap.innerHTML = '';
-  const f = document.createElement('iframe');
-  f.src = `./${s.slug}/?v=${VERSION}`;
-  f.title = s.name;
-  f.allow = 'fullscreen; xr-spatial-tracking; autoplay; clipboard-write; web-share; gamepad';
-  frameWrap.appendChild(f);
+  lastSet(slug); markLast(); hidePeek();
+  portal.style.setProperty('--sc', '#' + new THREE.Color(s.color).getHexString());
+  portal.classList.add('loading');
+  if (status[slug] === 'offline') {
+    // site folder missing on the host: say so instead of showing a raw server error page
+    portal.classList.remove('loading');
+    const d = document.createElement('div');
+    d.className = 'down';
+    d.innerHTML = '<b></b><p>Esta estação está fora de órbita por agora. Volta daqui a pouco.</p><button type="button">Voltar à órbita</button>';
+    d.querySelector('b').textContent = s.name;
+    d.querySelector('button').addEventListener('click', () => (location.hash = ''));
+    frameWrap.appendChild(d);
+  } else {
+    const f = document.createElement('iframe');
+    f.addEventListener('load', () => { if (current === slug) portal.classList.remove('loading'); }, { once: true });
+    f.src = `./${s.slug}/?v=${VERSION}`;
+    f.title = s.name;
+    f.allow = 'fullscreen; xr-spatial-tracking; autoplay; clipboard-write; web-share; gamepad';
+    frameWrap.appendChild(f);
+  }
   document.documentElement.style.overflow = 'hidden';
   mode = 'portal';
   killTweens(view);
@@ -750,6 +830,21 @@ function onRoute() { const s = routeSlug(); if (s) open(s); else close(); }
 addEventListener('hashchange', onRoute);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && location.hash) location.hash = ''; });
 $('#back').addEventListener('click', () => (location.hash = ''));
+// share the site you're in: phones get the share sheet, everything else copies the link
+$('#pshare').addEventListener('click', async () => {
+  const s = SITES.find((x) => x.slug === current); if (!s) return;
+  const url = `${location.origin}${location.pathname}#/${s.slug}`;
+  const btn = $('#pshare'), label = btn.querySelector('span');
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: `${s.name} · driorbit`, url }); return; }
+    await navigator.clipboard.writeText(url);
+    label.textContent = 'Copiado';
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    label.textContent = 'Não deu para copiar';
+  }
+  clearTimeout(btn._t); btn._t = setTimeout(() => (label.textContent = 'Copiar link'), 1800);
+});
 
 /* ---------------- intro: rocket landing ---------------- */
 const intro = { t: 0, dur: 8.2, touch: 5.6, landed: false, done: false };
@@ -969,9 +1064,38 @@ function loop(now) {
     el.style.pointerEvents = vis > 0.5 ? 'auto' : 'none';
   });
 
+  watchQuality(now);
   composer.render(dt);
   requestAnimationFrame(loop);
 }
+
+/* ---------------- adaptive quality ----------------
+   Weak phones and laptops step down (sharper -> lighter -> no bloom) instead of stuttering. */
+const QUALITY = [
+  { pr: PR, bloom: true },
+  { pr: Math.min(PR, 1), bloom: true },
+  { pr: Math.min(PR, 0.8), bloom: false },
+];
+let qLevel = 0, qEma = 1 / 60, qSlowFor = 0, qLast = 0, qSince = 0;
+function setQuality(l) {
+  qLevel = l;
+  const q = QUALITY[l];
+  renderer.setPixelRatio(q.pr);
+  composer.setPixelRatio(q.pr);
+  bloom.enabled = q.bloom;
+  starU.pr.value = trafficU.pr.value = particles.material.uniforms.pr.value = q.pr;
+  resize();
+}
+function watchQuality(now) {
+  const ft = Math.min(0.1, (now - (qLast || now)) / 1000);
+  qLast = now;
+  if (document.hidden || mode === 'portal' || qLevel >= QUALITY.length - 1) return;
+  if (now - qSince < 2500) return; // give each level a moment to settle
+  qEma += (ft - qEma) * 0.05;
+  qSlowFor = qEma > 1 / 38 ? qSlowFor + ft : 0;
+  if (qSlowFor > 2.5) { setQuality(qLevel + 1); qSlowFor = 0; qEma = 1 / 60; qSince = now; }
+}
+document.addEventListener('visibilitychange', () => { qLast = 0; });
 
 /* ---------------- boot ---------------- */
 startIntro();

@@ -2,7 +2,7 @@
   "name": "driorbit",
   "private": true,
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --format=esm --outfile=site/assets/driorbit-20261208k.js"
+    "build": "esbuild src/main.js --bundle --minify --format=esm --outfile=site/assets/driorbit-20261208m.js"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.120.0",

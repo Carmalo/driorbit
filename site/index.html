@@ -124,9 +124,32 @@
       .bar svg.logo { width: 20px; height: 20px; color: var(--soft); }
       #pname { font-size: 14px; font-weight: 500; }
       #pco { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-      #popen { margin-left: auto; color: var(--soft); }
+      #pshare { margin-left: auto; color: var(--soft); }
+      #popen { color: var(--soft); }
+      .bar { position: relative; }
+      .bar::after { content: ''; position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--sc, var(--accent)); transform-origin: left; transform: scaleX(0); opacity: 0; }
+      #portal.loading .bar::after { opacity: 1; animation: load 2.4s cubic-bezier(.2,.7,.2,1) forwards; }
+      @keyframes load { from { transform: scaleX(0); } to { transform: scaleX(0.85); } }
+      #portal:not(.loading) .bar::after { transform: scaleX(1); opacity: 0; transition: opacity .4s .15s, transform .25s; }
+
+      #peek { position: fixed; left: 0; top: 0; z-index: 14; width: 280px; padding: 6px; border-radius: 12px; background: rgba(8,11,18,0.88); border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); pointer-events: none; opacity: 0; transition: opacity .18s ease, transform .18s ease; }
+      #peek.on { opacity: 1; }
+      #peek .pk-img { aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; background: #0b0e15; border: 1px solid rgba(255,255,255,0.06); }
+      #peek img { display: block; width: 100%; height: 100%; object-fit: cover; }
+      #peek .pk-t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 4px 2px; }
+      #peek b { font-size: 13px; font-weight: 500; color: var(--fg); }
+      #peek span { font-family: var(--mono); font-size: 11px; color: var(--c, var(--muted)); }
+      .seen { font-family: var(--mono); font-size: 10px; color: var(--accent); }
+      .row.last .idx { color: var(--accent); }
+      .bar-btn, #pname, #pco { white-space: nowrap; }
+      @media (max-width: 520px) { #pshare span, #pco { display: none; } #popen { font-size: 0; gap: 0; } #pname { overflow: hidden; text-overflow: ellipsis; min-width: 0; } }
       #frame { flex: 1; display: flex; }
       #frame iframe { flex: 1; width: 100%; border: 0; background: var(--bg); }
+      .down { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+      .down b { font-family: 'Unbounded', sans-serif; font-weight: 500; font-size: 28px; letter-spacing: -0.02em; color: var(--sc, var(--fg)); }
+      .down p { max-width: 34ch; color: var(--soft); line-height: 1.6; }
+      .down button { margin-top: 8px; height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); color: var(--fg); transition: background .2s; }
+      .down button:hover { background: rgba(255,255,255,0.06); }
 
       @media (max-width: 899px) {
         body { overflow: auto; }
@@ -140,7 +163,7 @@
         .tag .label { font-size: 12px; }
       }
       @media (max-width: 420px) { #count { display: none; } }
-      @media (prefers-reduced-motion: reduce) { #sound .eq i, .tag .ping::after { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { #sound .eq i, .tag .ping::after, #portal.loading .bar::after { animation: none; } #peek { transition: none; } }
     </style>
       <meta name="google-adsense-account" content="ca-pub-4678606095782024">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4678606095782024" crossorigin="anonymous"></script>
@@ -190,6 +213,10 @@
         <svg class="logo" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128 36a92 92 0 1 0 86.4 60.6l-30.4 10.6A60 60 0 1 1 152.4 73.2l11-30A92 92 0 0 0 128 36z"/><circle cx="196" cy="62" r="22" fill="var(--accent)"/></svg>
         <span id="pname"></span>
         <span id="pco"></span>
+        <button id="pshare" class="bar-btn" type="button" aria-label="Copiar link deste site">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+          <span>Copiar link</span>
+        </button>
         <a id="popen" class="bar-btn" href="#" target="_blank" rel="noopener">Abrir à parte
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17L17 7M9 7h8v8"/></svg>
         </a>
@@ -213,6 +240,6 @@
         });
       })();
     </script>
-    <script type="module" src="./assets/driorbit-20261208k.js"></script>
+    <script type="module" src="./assets/driorbit-20261208m.js"></script>
   </body>
 </html>
