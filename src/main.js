@@ -615,7 +615,7 @@ const tagEls = SITES.map((s, i) => {
   b.tabIndex = -1;
   b.setAttribute('aria-hidden', 'true');
   b.style.setProperty('--c', '#' + new THREE.Color(s.color).getHexString());
-  b.innerHTML = `${i === FAMOUS_I ? '<span class="badge">MOST FAMOUS</span>' : ''}<span class="ping"></span><span class="label">${s.name}</span>`;
+  b.innerHTML = `${i === FAMOUS_I ? '<span class="badge">o mais jogado</span>' : ''}<span class="ping"></span><span class="label">${s.name}</span>`;
   b.addEventListener('click', () => go(s.slug));
   b.addEventListener('mouseenter', () => setHover(i));
   b.addEventListener('mouseleave', () => setHover(-1));
@@ -627,7 +627,7 @@ SITES.forEach((s, i) => {
   li.innerHTML = `<button class="row${i === FAMOUS_I ? ' is-famous' : ''}" style="--c:#${new THREE.Color(s.color).getHexString()}">
     <span class="idx">0${i + 1}</span>
     <span class="meta">
-      ${i === FAMOUS_I ? '<span class="chip">MOST FAMOUS</span>' : ''}
+      ${i === FAMOUS_I ? '<span class="chip">o mais jogado</span>' : ''}
       <span class="name">${s.name}</span>
       <span class="about">${s.about}</span>
     </span>
