@@ -1,0 +1,9 @@
+---
+deployment:
+  tasks:
+    # Only the hub files are copied. Site folders (drircade, streakwall...) are never touched.
+    - export DEPLOYPATH=$HOME/public_html
+    - /bin/cp -f site/index.html $DEPLOYPATH/
+    - /bin/cp -f site/favicon.svg $DEPLOYPATH/
+    - /bin/mkdir -p $DEPLOYPATH/assets
+    - /bin/cp -rf site/assets/. $DEPLOYPATH/assets/
