@@ -6,7 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as S from './shaders.js';
 
-const VERSION = '20261208e';
+const VERSION = '20261208f';
 const FAMOUS = 'drircade';
 const SITES = [
   { slug: 'drircade', name: 'drircade', about: 'Arcade de mini-jogos', lat: 41.44, lon: -8.29, color: 0xffc35a },
@@ -221,21 +221,25 @@ async function loadPlayers() {
     const key = (js.match(/sb_publishable_[\w-]+/) || [])[0];
     const url = (js.match(/https:\/\/[a-z0-9]+\.supabase\.co/) || [])[0];
     if (!key || !url) throw new Error('no key');
-    const rows = await (await fetch(`${url}/rest/v1/drc_scores?select=player,name,updated_at&order=updated_at.desc&limit=5000`, { headers: { apikey: key } })).json();
+    const res = await fetch(`${url}/rest/v1/rpc/drc_orbit_players`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: '{}' });
+    if (!res.ok) throw new Error('rpc ' + res.status);
+    const rows = await res.json();
     const seen = new Map();
-    for (const r of rows) if (r.player && !seen.has(r.player)) seen.set(r.player, r);
+    for (const r of rows) if (r.id && !seen.has(r.id)) seen.set(r.id, { player: r.id, name: r.name, updated_at: r.last_seen });
     const day = Date.now() - 864e5;
     const known = new Set(players.map((g) => g.userData.p.player));
     let live = 0;
     for (const r of seen.values()) {
       const isLive = Date.parse(r.updated_at) > day;
       if (isLive) live++;
-      if (!known.has(r.player) && players.length < 400) makePlayerSat({ player: r.player, name: (r.name || 'Jogador').slice(0, 24), live: isLive });
+      const ex = players.find((g) => g.userData.p.player === r.player);
+      if (ex) { ex.userData.p.live = isLive; ex.userData.p.name = (r.name || 'Jogador').slice(0, 24); }
+      else if (players.length < 1000) makePlayerSat({ player: r.player, name: (r.name || 'Jogador').slice(0, 24), live: isLive });
     }
     playerChip.querySelector('b').textContent = seen.size;
     playerChip.querySelector('em').textContent = live ? `${live} ativos hoje` : '';
     playerChip.classList.add('on');
-  } catch { playerChip.remove(); }
+  } catch (e) { console.warn('[driorbit] players:', e.message); }
 }
 loadPlayers();
 setInterval(loadPlayers, 60000);
