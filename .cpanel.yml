@@ -5,5 +5,7 @@ deployment:
     - export DEPLOYPATH=$HOME/public_html
     - /bin/cp -f site/index.html $DEPLOYPATH/
     - /bin/cp -f site/favicon.svg $DEPLOYPATH/
+    - /bin/cp -f site/sitemap.xml $DEPLOYPATH/
+    - /bin/cp -f site/robots.txt $DEPLOYPATH/
     - /bin/mkdir -p $DEPLOYPATH/assets
     - /bin/cp -rf site/assets/. $DEPLOYPATH/assets/
