@@ -14,6 +14,9 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 
 let ctx = null, master = null, verb = null, dry = null;
+let tone = null, lift = null, panner = null, windF = null, windG = null;
+const BASE_TONE = 2400;
+let energy = 0, lastHoverStation = -1;
 let wanted = false; // visitor turned it on
 let inside = false; // a site is open in the portal
 let hidden = false; // tab is in the background
@@ -40,7 +43,21 @@ function build() {
   master.gain.value = 0;
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -20; comp.ratio.value = 3;
-  master.connect(comp).connect(ctx.destination);
+  // energy goes up when the visitor moves things: brighter tone, a bit louder
+  tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = BASE_TONE; tone.Q.value = 0.5;
+  lift = ctx.createGain(); lift.gain.value = 1;
+  panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  master.connect(tone).connect(lift);
+  if (panner) lift.connect(panner).connect(comp); else lift.connect(comp);
+  comp.connect(ctx.destination);
+  // space wind: filtered noise that only shows up while things are moving
+  const nb = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+  const nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const noise = ctx.createBufferSource(); noise.buffer = nb; noise.loop = true;
+  windF = ctx.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 500; windF.Q.value = 1.4;
+  windG = ctx.createGain(); windG.gain.value = 0;
+  noise.connect(windF).connect(windG).connect(master); noise.start();
 
   verb = ctx.createConvolver();
   verb.buffer = impulse(5, 2.6);
@@ -147,4 +164,62 @@ export function initMusic(button) {
     addEventListener('pointerdown', kick, true);
     addEventListener('keydown', kick, true);
   }
+}
+
+/* ---------- reacting to the hub ---------- */
+const live = () => ctx && audible() && ctx.state === 'running';
+
+// 0..1, how much is moving right now (spinning the planet, moving the mouse)
+export function motion(e) {
+  if (!live()) return;
+  e = Math.max(0, Math.min(1, e));
+  if (Math.abs(e - energy) < 0.02) return;
+  energy = e;
+  const t = ctx.currentTime;
+  tone.frequency.setTargetAtTime(BASE_TONE + e * 5200, t, 0.25);
+  lift.gain.setTargetAtTime(1 + e * 0.45, t, 0.3);
+  windG.gain.setTargetAtTime(e * 0.05, t, 0.2);
+  windF.frequency.setTargetAtTime(400 + e * 1400, t, 0.3);
+}
+
+// -1..1, where the mouse is across the screen: the music leans that way a little
+export function lean(x) {
+  if (!live() || !panner) return;
+  panner.pan.setTargetAtTime(Math.max(-1, Math.min(1, x)) * 0.3, ctx.currentTime, 0.6);
+}
+
+// a soft bell for each station; every station has its own note
+const STATION_NOTES = [12, 16, 19, 21, 14, 24, 9];
+export function station(i) {
+  if (i === lastHoverStation) return;
+  lastHoverStation = i;
+  if (i < 0 || !live()) return;
+  const st = STATION_NOTES[i % STATION_NOTES.length] + 12;
+  voice(hz(st), { type: 'sine', at: 0.01, hold: 0.08, rel: 2.6, vol: 0.05, cut: 5000, pan: 0, wet: 0.75 });
+  voice(hz(st + 7), { type: 'sine', at: 0.03, hold: 0.05, rel: 2, vol: 0.018, cut: 5000, pan: 0.3, wet: 0.85 });
+}
+
+// tiny blip when you point at or tap a satellite
+export function satellite(strong = false) {
+  if (!live()) return;
+  const st = pick(SCALE) + 36;
+  voice(hz(st), { type: 'sine', at: 0.005, hold: 0.02, rel: strong ? 1.6 : 0.7, vol: strong ? 0.04 : 0.018, cut: 8000, pan: rand(-0.6, 0.6), wet: 0.6 });
+  if (strong) voice(hz(st + 5), { type: 'sine', at: 0.12, hold: 0.02, rel: 1.4, vol: 0.022, cut: 8000, pan: rand(-0.6, 0.6), wet: 0.8 });
+}
+
+// clicking a station: the music rises as the camera flies in, then the portal fades it out
+export function launch(i) {
+  if (!live()) return;
+  const t = ctx.currentTime;
+  const base = STATION_NOTES[i % STATION_NOTES.length];
+  [0, 4, 7, 12].forEach((iv, k) => voice(hz(base + iv), { type: 'triangle', at: 0.6 + k * 0.08, hold: 0.4, rel: 1.6, vol: 0.05, cut: 3200, pan: (k - 1.5) * 0.3, wet: 0.7 }));
+  windG.gain.cancelScheduledValues(t);
+  windG.gain.setValueAtTime(windG.gain.value, t);
+  windG.gain.linearRampToValueAtTime(0.09, t + 0.9);
+  windG.gain.linearRampToValueAtTime(0, t + 1.6);
+  windF.frequency.cancelScheduledValues(t);
+  windF.frequency.setValueAtTime(windF.frequency.value, t);
+  windF.frequency.exponentialRampToValueAtTime(3200, t + 1);
+  tone.frequency.setTargetAtTime(BASE_TONE + 4500, t, 0.3);
+  energy = 1;
 }

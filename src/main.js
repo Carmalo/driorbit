@@ -5,9 +5,9 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as S from './shaders.js';
-import { initMusic, setInside } from './music.js';
+import { initMusic, setInside, motion, lean, station, satellite, launch } from './music.js';
 
-const VERSION = '20261208h';
+const VERSION = '20261208i';
 const FAMOUS = 'drircade';
 const SITES = [
   { slug: 'drircade', name: 'drircade', about: 'Arcade de mini-jogos', lat: 41.44, lon: -8.29, color: 0xffc35a },
@@ -245,9 +245,16 @@ async function loadPlayers() {
 loadPlayers();
 setInterval(loadPlayers, 60000);
 const mouse = { x: -1e4, y: -1e4 };
-addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; } });
+let mouseSpeed = 0;
+addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') {
+    if (mouse.x > -1e3) mouseSpeed = Math.min(1, mouseSpeed + Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y) / 900);
+    mouse.x = e.clientX; mouse.y = e.clientY;
+    lean((e.clientX / innerWidth) * 2 - 1);
+  }
+});
 canvas.addEventListener('pointerleave', () => { mouse.x = mouse.y = -1e4; });
-let pinned = null, pinUntil = 0;
+let pinned = null, pinUntil = 0, lastSatHover = null;
 // click / tap a satellite: pin its name for a few seconds
 canvas.addEventListener('pointerup', (e) => {
   setTimeout(() => {
@@ -261,6 +268,7 @@ canvas.addEventListener('pointerup', (e) => {
     }
     pinned = best;
     pinUntil = performance.now() + 5000;
+    if (best) satellite(true);
   }, 0);
 });
 const pv = new THREE.Vector3(), camDir = new THREE.Vector3(), XA = new THREE.Vector3(1, 0, 0);
@@ -292,6 +300,7 @@ function stepPlayers(T, dt) {
     const d = Math.hypot(u.sx - mouse.x, u.sy - mouse.y);
     if (d < bd) { bd = d; hover = s; }
   }
+  if (hover !== lastSatHover) { lastSatHover = hover; if (hover && mode === 'orbit') satellite(false); }
   if (pinned && pinned.userData.vis && mode === 'orbit') showTip(pinned);
   else if (hover && mode === 'orbit') showTip(hover);
   else playerTip.classList.remove('on');
@@ -607,6 +616,7 @@ SITES.forEach((s, i) => {
 });
 function setHover(i) {
   hoverI = i;
+  if (mode === 'orbit') station(i);
   tagEls.forEach((t, k) => t.toggleAttribute('data-on', k === i));
   listEl.querySelectorAll('.row').forEach((r, k) => r.toggleAttribute('data-on', k === i));
 }
@@ -660,7 +670,7 @@ async function open(slug) {
   if (i < 0) return;
   if (mode === 'intro') finishIntro(true);
   current = slug;
-  setInside(true);
+  launch(i);
   const s = SITES[i];
   $('#pname').textContent = s.name;
   $('#pco').textContent = coord(s);
@@ -680,6 +690,7 @@ async function open(slug) {
   const p = screenOf(i);
   portal.style.setProperty('--px', p.x + 'px');
   portal.style.setProperty('--py', p.y + 'px');
+  setInside(true);
   portal.style.clipPath = '';
   portal.style.visibility = 'visible';
   portal.setAttribute('aria-hidden', 'false');
@@ -840,6 +851,13 @@ function loop(now) {
     if (now - lastInput > 3500 && hoverI < 0 && !tweens.length && !reduced) view.yaw += dt * 0.035;
   }
 
+  if (mode === 'orbit') {
+    // music energy: spinning the planet counts most, moving the mouse a little
+    mouseSpeed *= Math.pow(0.05, dt);
+    const still = drag && now - drag.t > 120; // holding the planet without moving it
+    const spin = still ? 0 : Math.min(1, (Math.abs(view.vy) + Math.abs(view.vp)) / 3);
+    motion(Math.max(spin, mouseSpeed * 0.45));
+  }
   planet.rotation.set(view.pitch, view.yaw, 0, 'XYZ');
   clouds.rotation.y = T * 0.006;
 
