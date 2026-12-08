@@ -6,7 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as S from './shaders.js';
 
-const VERSION = '20261208d';
+const VERSION = '20261208e';
 const FAMOUS = 'drircade';
 const SITES = [
   { slug: 'drircade', name: 'drircade', about: 'Arcade de mini-jogos', lat: 41.44, lon: -8.29, color: 0xffc35a },
@@ -240,34 +240,57 @@ async function loadPlayers() {
 loadPlayers();
 setInterval(loadPlayers, 60000);
 const mouse = { x: -1e4, y: -1e4 };
-addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; } });
 canvas.addEventListener('pointerleave', () => { mouse.x = mouse.y = -1e4; });
-const pv = new THREE.Vector3(), camDir = new THREE.Vector3();
+let pinned = null, pinUntil = 0;
+// click / tap a satellite: pin its name for a few seconds
+canvas.addEventListener('pointerup', (e) => {
+  setTimeout(() => {
+    if (dragged || mode !== 'orbit') return;
+    let best = null, bd = e.pointerType === 'mouse' ? 18 : 30;
+    for (const s of players) {
+      const u = s.userData;
+      if (!u.vis) continue;
+      const d = Math.hypot(u.sx - e.clientX, u.sy - e.clientY);
+      if (d < bd) { bd = d; best = s; }
+    }
+    pinned = best;
+    pinUntil = performance.now() + 5000;
+  }, 0);
+});
+const pv = new THREE.Vector3(), camDir = new THREE.Vector3(), XA = new THREE.Vector3(1, 0, 0);
+function showTip(s) {
+  const u = s.userData, p = u.p;
+  playerTip.textContent = p.name + (p.live ? ' · online hoje' : '');
+  playerTip.style.transform = `translate3d(${(u.sx + 12).toFixed(0)}px, ${(u.sy - 26).toFixed(0)}px, 0)`;
+  playerTip.classList.add('on');
+}
 function stepPlayers(T, dt) {
-  let best = null, bd = 16;
+  let hover = null, bd = 16;
+  camDir.copy(camera.position).normalize();
+  if (pinned && performance.now() > pinUntil) pinned = null;
   for (const s of players) {
-    const o = s.userData.orbit;
-    s.userData.grow = Math.min(1, s.userData.grow + dt * 0.8);
-    s.scale.setScalar(Math.max(0.001, easeOut(s.userData.grow)));
+    const u = s.userData, o = u.orbit;
+    u.grow = Math.min(1, u.grow + dt * 0.8);
+    u.pop = (u.pop || 0) + ((s === pinned ? 1 : 0) - (u.pop || 0)) * Math.min(1, dt * 10);
+    s.scale.setScalar(Math.max(0.001, easeOut(u.grow)) * (1 + u.pop * 0.8));
     const a = o.ph + T * o.sp;
-    pv.set(Math.cos(a) * o.r, 0, Math.sin(a) * o.r).applyAxisAngle(new THREE.Vector3(1, 0, 0), o.inc).applyAxisAngle(UP, o.node);
+    pv.set(Math.cos(a) * o.r, 0, Math.sin(a) * o.r).applyAxisAngle(XA, o.inc).applyAxisAngle(UP, o.node);
     s.position.copy(pv);
     s.lookAt(0, 0, 0);
-    s.userData.light.visible = s.userData.p.live ? Math.sin(T * 4 + o.ph) > -0.2 : Math.sin(T * 2 + o.ph) > 0.7;
-    // hover: only satellites in front of the planet
-    camDir.copy(camera.position).normalize();
-    if (pv.dot(camDir) < -0.2 && pv.clone().projectOnPlane(camDir).length() < 1.05) continue;
+    u.light.visible = s === pinned || (u.p.live ? Math.sin(T * 4 + o.ph) > -0.2 : Math.sin(T * 2 + o.ph) > 0.7);
+    // hidden behind the planet?
+    u.vis = !(pv.dot(camDir) < 0 && pv.clone().projectOnPlane(camDir).length() < 1.02);
     pv.project(camera);
-    const x = (pv.x * 0.5 + 0.5) * view.w, y = (-pv.y * 0.5 + 0.5) * view.h;
-    const d = Math.hypot(x - mouse.x, y - mouse.y);
-    if (d < bd) { bd = d; best = { s, x, y }; }
+    u.sx = (pv.x * 0.5 + 0.5) * view.w; u.sy = (-pv.y * 0.5 + 0.5) * view.h;
+    if (!u.vis) continue;
+    const d = Math.hypot(u.sx - mouse.x, u.sy - mouse.y);
+    if (d < bd) { bd = d; hover = s; }
   }
-  if (best && mode === 'orbit') {
-    const p = best.s.userData.p;
-    playerTip.textContent = p.name + (p.live ? ' · online hoje' : '');
-    playerTip.style.transform = `translate3d(${(best.x + 12).toFixed(0)}px, ${(best.y - 26).toFixed(0)}px, 0)`;
-    playerTip.classList.add('on');
-  } else playerTip.classList.remove('on');
+  if (pinned && pinned.userData.vis && mode === 'orbit') showTip(pinned);
+  else if (hover && mode === 'orbit') showTip(hover);
+  else playerTip.classList.remove('on');
+  canvas.style.cursor = hover && mode === 'orbit' ? 'pointer' : '';
 }
 
 /* ---------------- stations (site pads) ---------------- */
