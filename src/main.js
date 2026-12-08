@@ -5,8 +5,9 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as S from './shaders.js';
+import { initMusic, setInside } from './music.js';
 
-const VERSION = '20261208g';
+const VERSION = '20261208h';
 const FAMOUS = 'drircade';
 const SITES = [
   { slug: 'drircade', name: 'drircade', about: 'Arcade de mini-jogos', lat: 41.44, lon: -8.29, color: 0xffc35a },
@@ -659,6 +660,7 @@ async function open(slug) {
   if (i < 0) return;
   if (mode === 'intro') finishIntro(true);
   current = slug;
+  setInside(true);
   const s = SITES[i];
   $('#pname').textContent = s.name;
   $('#pco').textContent = coord(s);
@@ -691,6 +693,7 @@ async function open(slug) {
 async function close() {
   if (!current) return;
   current = null;
+  setInside(false);
   document.documentElement.style.overflow = '';
   running = true; loop.last = performance.now(); requestAnimationFrame(loop);
   portal.style.clipPath = '';
@@ -704,6 +707,7 @@ async function close() {
   killTweens(zoom);
   tween(zoom, { d: view.baseDist }, 1.1);
 }
+initMusic($('#sound'));
 function onRoute() { const s = routeSlug(); if (s) open(s); else close(); }
 addEventListener('hashchange', onRoute);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && location.hash) location.hash = ''; });
