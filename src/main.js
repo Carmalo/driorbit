@@ -5,9 +5,10 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as S from './shaders.js';
+import { createClient } from '@supabase/supabase-js';
 import { initMusic, setInside, motion, lean, station, satellite, launch } from './music.js';
 
-const VERSION = '20261208i';
+const VERSION = '20261208j';
 const FAMOUS = 'drircade';
 const SITES = [
   { slug: 'drircade', name: 'drircade', about: 'Arcade de mini-jogos', lat: 41.44, lon: -8.29, color: 0xffc35a },
@@ -211,17 +212,43 @@ function makePlayerSat(p) {
 }
 const playerChip = document.createElement('div');
 playerChip.id = 'players';
-playerChip.innerHTML = '<i></i><b>—</b><span>jogadores em órbita</span><em></em>';
+playerChip.innerHTML = '<i></i><b>—</b><span>jogadores em órbita</span><em></em><em class="now"></em>';
 document.body.appendChild(playerChip);
 const playerTip = document.createElement('div');
 playerTip.id = 'ptip';
 document.body.appendChild(playerTip);
-async function loadPlayers() {
-  try {
+// the public (publishable) key is read from drircade's own file, never stored in this repo
+let sbCfg = null;
+function sbConfig() {
+  sbCfg ??= (async () => {
     const js = await (await fetch('./drircade/lb.js', { cache: 'no-store' })).text();
     const key = (js.match(/sb_publishable_[\w-]+/) || [])[0];
     const url = (js.match(/https:\/\/[a-z0-9]+\.supabase\.co/) || [])[0];
     if (!key || !url) throw new Error('no key');
+    return { key, url };
+  })().catch((e) => { sbCfg = null; throw e; });
+  return sbCfg;
+}
+// online now: everyone with driorbit open, counted live with Realtime presence (nothing is saved)
+async function startOnline() {
+  try {
+    const { key, url } = await sbConfig();
+    const sb = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const me = (crypto.randomUUID && crypto.randomUUID()) || String(Math.random()).slice(2);
+    const ch = sb.channel('driorbit-online', { config: { presence: { key: me } } });
+    const nowEl = playerChip.querySelector('.now');
+    ch.on('presence', { event: 'sync' }, () => {
+      const n = Object.keys(ch.presenceState()).length;
+      nowEl.textContent = `${n} online agora`;
+      playerChip.classList.add('on');
+    });
+    ch.subscribe((st) => { if (st === 'SUBSCRIBED') ch.track({ at: Date.now() }); else console.warn('[driorbit] online:', st); });
+  } catch (e) { console.warn('[driorbit] online:', e.message); setTimeout(startOnline, 15000); }
+}
+startOnline();
+async function loadPlayers() {
+  try {
+    const { key, url } = await sbConfig();
     const res = await fetch(`${url}/rest/v1/rpc/drc_orbit_players`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: '{}' });
     if (!res.ok) throw new Error('rpc ' + res.status);
     const rows = await res.json();
