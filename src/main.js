@@ -6,7 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as S from './shaders.js';
 
-const VERSION = '20261208c';
+const VERSION = '20261208d';
 const FAMOUS = 'drircade';
 const SITES = [
   { slug: 'drircade', name: 'drircade', about: 'Arcade de mini-jogos', lat: 41.44, lon: -8.29, color: 0xffc35a },
@@ -180,6 +180,94 @@ for (const [r, inc, node, sp, sc] of [[1.28, 0.6, 0.4, 0.09, 1], [1.62, -0.3, 2.
   s.userData.orbit = { r, inc, node, sp, ph: Math.random() * 6.28 };
   scene.add(s);
   sats.push(s);
+}
+
+/* ---------------- player satellites (one per drircade player) ---------------- */
+// The Supabase key is never stored in this repo: it is read at runtime from drircade's own live lb.js.
+const players = [];
+const playerGroup = new THREE.Group();
+scene.add(playerGroup);
+const hashF = (str, k) => { let h = 2166136261 ^ k; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return ((h >>> 0) % 100000) / 100000; };
+const satGeo = {
+  body: new THREE.BoxGeometry(0.012, 0.012, 0.016),
+  panel: new THREE.BoxGeometry(0.03, 0.0008, 0.01),
+  light: new THREE.SphereGeometry(0.0028, 6, 6),
+};
+const liveCol = new THREE.Color(0.4, 3.2, 1.2), idleCol = new THREE.Color(1.4, 1.1, 0.6);
+function makePlayerSat(p) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(satGeo.body, metal));
+  for (const s of [-1, 1]) { const pn = new THREE.Mesh(satGeo.panel, panelMat); pn.position.x = s * 0.022; g.add(pn); }
+  const light = new THREE.Mesh(satGeo.light, new THREE.MeshBasicMaterial({ color: p.live ? liveCol : idleCol, toneMapped: false }));
+  light.position.y = 0.008;
+  g.add(light);
+  const id = p.player;
+  g.userData = { p, light, orbit: { r: 1.16 + hashF(id, 1) * 0.72, inc: (hashF(id, 2) - 0.5) * 2.4, node: hashF(id, 3) * 6.283, sp: (0.05 + hashF(id, 4) * 0.05) * (hashF(id, 5) < 0.5 ? 1 : -1), ph: hashF(id, 6) * 6.283 } };
+  g.scale.setScalar(0.001);
+  g.userData.grow = 0;
+  playerGroup.add(g);
+  players.push(g);
+}
+const playerChip = document.createElement('div');
+playerChip.id = 'players';
+playerChip.innerHTML = '<i></i><b>—</b><span>jogadores em órbita</span><em></em>';
+document.body.appendChild(playerChip);
+const playerTip = document.createElement('div');
+playerTip.id = 'ptip';
+document.body.appendChild(playerTip);
+async function loadPlayers() {
+  try {
+    const js = await (await fetch('./drircade/lb.js', { cache: 'no-store' })).text();
+    const key = (js.match(/sb_publishable_[\w-]+/) || [])[0];
+    const url = (js.match(/https:\/\/[a-z0-9]+\.supabase\.co/) || [])[0];
+    if (!key || !url) throw new Error('no key');
+    const rows = await (await fetch(`${url}/rest/v1/drc_scores?select=player,name,updated_at&order=updated_at.desc&limit=5000`, { headers: { apikey: key } })).json();
+    const seen = new Map();
+    for (const r of rows) if (r.player && !seen.has(r.player)) seen.set(r.player, r);
+    const day = Date.now() - 864e5;
+    const known = new Set(players.map((g) => g.userData.p.player));
+    let live = 0;
+    for (const r of seen.values()) {
+      const isLive = Date.parse(r.updated_at) > day;
+      if (isLive) live++;
+      if (!known.has(r.player) && players.length < 400) makePlayerSat({ player: r.player, name: (r.name || 'Jogador').slice(0, 24), live: isLive });
+    }
+    playerChip.querySelector('b').textContent = seen.size;
+    playerChip.querySelector('em').textContent = live ? `${live} ativos hoje` : '';
+    playerChip.classList.add('on');
+  } catch { playerChip.remove(); }
+}
+loadPlayers();
+setInterval(loadPlayers, 60000);
+const mouse = { x: -1e4, y: -1e4 };
+addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+canvas.addEventListener('pointerleave', () => { mouse.x = mouse.y = -1e4; });
+const pv = new THREE.Vector3(), camDir = new THREE.Vector3();
+function stepPlayers(T, dt) {
+  let best = null, bd = 16;
+  for (const s of players) {
+    const o = s.userData.orbit;
+    s.userData.grow = Math.min(1, s.userData.grow + dt * 0.8);
+    s.scale.setScalar(Math.max(0.001, easeOut(s.userData.grow)));
+    const a = o.ph + T * o.sp;
+    pv.set(Math.cos(a) * o.r, 0, Math.sin(a) * o.r).applyAxisAngle(new THREE.Vector3(1, 0, 0), o.inc).applyAxisAngle(UP, o.node);
+    s.position.copy(pv);
+    s.lookAt(0, 0, 0);
+    s.userData.light.visible = s.userData.p.live ? Math.sin(T * 4 + o.ph) > -0.2 : Math.sin(T * 2 + o.ph) > 0.7;
+    // hover: only satellites in front of the planet
+    camDir.copy(camera.position).normalize();
+    if (pv.dot(camDir) < -0.2 && pv.clone().projectOnPlane(camDir).length() < 1.05) continue;
+    pv.project(camera);
+    const x = (pv.x * 0.5 + 0.5) * view.w, y = (-pv.y * 0.5 + 0.5) * view.h;
+    const d = Math.hypot(x - mouse.x, y - mouse.y);
+    if (d < bd) { bd = d; best = { s, x, y }; }
+  }
+  if (best && mode === 'orbit') {
+    const p = best.s.userData.p;
+    playerTip.textContent = p.name + (p.live ? ' · online hoje' : '');
+    playerTip.style.transform = `translate3d(${(best.x + 12).toFixed(0)}px, ${(best.y - 26).toFixed(0)}px, 0)`;
+    playerTip.classList.add('on');
+  } else playerTip.classList.remove('on');
 }
 
 /* ---------------- stations (site pads) ---------------- */
@@ -764,6 +852,7 @@ function loop(now) {
     s.lookAt(0, 0, 0);
     s.userData.light.visible = Math.sin(T * 5 + o.ph) > 0.6;
   }
+  stepPlayers(T, dt);
   rocket.userData.beacon.visible = intro.landed ? Math.sin(T * 4) > 0 : true;
   if (intro.landed && Math.random() < dt * 3) emit((Math.random() - 0.5) * 0.01, 0.02, (Math.random() - 0.5) * 0.01, (Math.random() - 0.5) * 0.01, 0.03, (Math.random() - 0.5) * 0.01, 2.0, 1);
   stepParticles(dt);
