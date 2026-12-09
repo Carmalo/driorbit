@@ -8,7 +8,7 @@ import * as S from './shaders.js';
 import { createClient } from '@supabase/supabase-js';
 import { initMusic, setInside, motion, lean, station, satellite, launch } from './music.js';
 
-const VERSION = '20261208m';
+const VERSION = '20261209a';
 const FAMOUS = 'drircade';
 const SITES = [
   { slug: 'drircade', name: 'drircade', about: 'Arcade de mini-jogos', lat: 41.44, lon: -8.29, color: 0xffc35a },
@@ -1064,38 +1064,10 @@ function loop(now) {
     el.style.pointerEvents = vis > 0.5 ? 'auto' : 'none';
   });
 
-  watchQuality(now);
   composer.render(dt);
   requestAnimationFrame(loop);
 }
 
-/* ---------------- adaptive quality ----------------
-   Weak phones and laptops step down (sharper -> lighter -> no bloom) instead of stuttering. */
-const QUALITY = [
-  { pr: PR, bloom: true },
-  { pr: Math.min(PR, 1), bloom: true },
-  { pr: Math.min(PR, 0.8), bloom: false },
-];
-let qLevel = 0, qEma = 1 / 60, qSlowFor = 0, qLast = 0, qSince = 0;
-function setQuality(l) {
-  qLevel = l;
-  const q = QUALITY[l];
-  renderer.setPixelRatio(q.pr);
-  composer.setPixelRatio(q.pr);
-  bloom.enabled = q.bloom;
-  starU.pr.value = trafficU.pr.value = particles.material.uniforms.pr.value = q.pr;
-  resize();
-}
-function watchQuality(now) {
-  const ft = Math.min(0.1, (now - (qLast || now)) / 1000);
-  qLast = now;
-  if (document.hidden || mode === 'portal' || qLevel >= QUALITY.length - 1) return;
-  if (now - qSince < 2500) return; // give each level a moment to settle
-  qEma += (ft - qEma) * 0.05;
-  qSlowFor = qEma > 1 / 38 ? qSlowFor + ft : 0;
-  if (qSlowFor > 2.5) { setQuality(qLevel + 1); qSlowFor = 0; qEma = 1 / 60; qSince = now; }
-}
-document.addEventListener('visibilitychange', () => { qLast = 0; });
 
 /* ---------------- boot ---------------- */
 startIntro();
