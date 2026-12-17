@@ -622,6 +622,7 @@ const tagEls = SITES.map((s, i) => {
   tagsEl.appendChild(b);
   return b;
 });
+listEl.innerHTML = ''; // drop the static rows (kept in the HTML for crawlers)
 SITES.forEach((s, i) => {
   const li = document.createElement('li');
   li.innerHTML = `<button class="row${i === FAMOUS_I ? ' is-famous' : ''}" style="--c:#${new THREE.Color(s.color).getHexString()}">

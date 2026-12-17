@@ -11,5 +11,6 @@ deployment:
     - /bin/mkdir -p $DEPLOYPATH/sobre $DEPLOYPATH/privacidade
     - /bin/cp -f site/sobre/index.html $DEPLOYPATH/sobre/
     - /bin/cp -f site/privacidade/index.html $DEPLOYPATH/privacidade/
+    - /bin/cp -rf site/guias site/novidades site/termos $DEPLOYPATH/
     - /bin/mkdir -p $DEPLOYPATH/assets
     - /bin/cp -rf site/assets/. $DEPLOYPATH/assets/

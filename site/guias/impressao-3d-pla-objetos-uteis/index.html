@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#04050a" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="google-adsense-account" content="ca-pub-4678606095782024">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4678606095782024" crossorigin="anonymous"></script>
+    <title>Imprimir objetos úteis em PLA: o que aprendi | driorbit</title>
+    <meta name="description" content="Dicas práticas para imprimir objetos úteis em PLA: resistência ao calor, enchimento, paredes, orientação da peça e folgas para encaixes, a partir da experiência da DriPrints." />
+    <link rel="canonical" href="https://driorbit.com/guias/impressao-3d-pla-objetos-uteis/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Imprimir objetos úteis em PLA: o que aprendi | driorbit" />
+    <meta property="og:description" content="Dicas práticas para imprimir objetos úteis em PLA: resistência ao calor, enchimento, paredes, orientação da peça e folgas para encaixes, a partir da experiência da DriPrints." />
+    <meta property="og:url" content="https://driorbit.com/guias/impressao-3d-pla-objetos-uteis/" />
+    <style>
+      @font-face { font-family: 'Unbounded'; src: url('/assets/unbounded.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
+      @font-face { font-family: 'Geist'; src: url('/assets/geist.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+      :root { --bg: #04050a; --fg: #eef1f6; --soft: #aab3c0; --muted: #6f7886; --line: rgba(255,255,255,0.08); --accent: #5ee7ff; }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: var(--bg); color: var(--soft); font: 16px/1.7 'Geist', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+      header { max-width: 720px; margin: 0 auto; padding: 28px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+      header .brand { font-family: 'Unbounded', sans-serif; font-size: 18px; color: var(--fg); }
+      header nav { display: flex; gap: 18px; font-size: 14px; flex-wrap: wrap; }
+      header nav a { color: var(--muted); } header nav a[aria-current] { color: var(--fg); }
+      main { max-width: 720px; margin: 0 auto; padding: 24px 24px 80px; }
+      h1 { font-family: 'Unbounded', sans-serif; font-weight: 500; font-size: clamp(28px, 6vw, 42px); line-height: 1.12; color: var(--fg); margin: 24px 0 16px; letter-spacing: -0.02em; }
+      h2 { font-family: 'Unbounded', sans-serif; font-weight: 500; font-size: 19px; line-height: 1.3; color: var(--fg); margin: 44px 0 12px; }
+      h3 { font-size: 17px; font-weight: 600; color: var(--fg); margin: 28px 0 6px; }
+      p, ul, ol { margin-bottom: 14px; } ul, ol { padding-left: 22px; } li { margin-bottom: 6px; }
+      strong { color: var(--fg); font-weight: 600; }
+      .lead { font-size: 18px; color: var(--fg); opacity: .85; }
+      .meta { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; color: var(--muted); margin-bottom: 8px; letter-spacing: .04em; }
+      .note { border-left: 2px solid var(--accent); padding: 4px 0 4px 16px; margin: 22px 0; color: var(--fg); opacity: .9; }
+      .cards { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+      .cards li { padding: 22px 0; border-bottom: 1px solid var(--line); margin: 0; }
+      .cards h3 { margin: 0 0 4px; } .cards h3 a { color: var(--fg); }
+      .muted { color: var(--muted); font-size: 14px; }
+      .log { list-style: none; padding: 0; }
+      .log > li { padding: 20px 0; border-bottom: 1px solid var(--line); margin: 0; }
+      .log time { display: block; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; color: var(--accent); margin-bottom: 4px; }
+      .log ul { margin: 6px 0 0; }
+      .cta { display: inline-block; margin-top: 8px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--fg); }
+      .cta:hover { text-decoration: none; background: rgba(255,255,255,0.05); }
+      footer { max-width: 720px; margin: 0 auto; padding: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); display: flex; gap: 18px; flex-wrap: wrap; }
+      footer a { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/">driorbit</a>
+      <nav>
+        <a href="/">Planeta</a>
+        <a href="/guias/" aria-current="page">Guias</a>
+        <a href="/novidades/">Novidades</a>
+        <a href="/sobre/">Sobre</a>
+      </nav>
+    </header>
+    <main>
+      <p class="meta">GUIA · POR DRIGO · ATUALIZADO A 17 DE DEZEMBRO DE 2026</p>
+      <h1>Imprimir objetos úteis em PLA: o que aprendi</h1>
+
+      <p class="lead">Todas as peças da DriPrints são impressas em PLA. É o material mais fácil para começar, mas tem limites. Estas são as lições que mais diferença fizeram nos organizadores, suportes e fidgets que imprimo.</p>
+
+      <h2>O que o PLA aguenta e o que não aguenta</h2>
+      <ul>
+        <li><strong>Calor:</strong> o PLA começa a amolecer por volta dos 55–60 °C. Um carro ao sol no verão passa isso com facilidade, e a peça pode deformar-se. Para dentro de casa, numa secretária ou numa prateleira, é ótimo.</li>
+        <li><strong>Água:</strong> aguenta salpicos sem problema, mas não é a melhor escolha para peças que vão à máquina de lavar loiça.</li>
+        <li><strong>Esforço:</strong> é rígido, mas parte em vez de dobrar. Ganchos finos e clipes que fletem muito acabam por partir.</li>
+      </ul>
+      <p>Para peças que vão estar ao calor ou que precisam de dobrar, PETG ou outros materiais são mais adequados.</p>
+
+      <h2>Enchimento: menos do que pensas</h2>
+      <p>A resistência de uma peça vem mais das <strong>paredes</strong> do que do enchimento. Para a maioria dos objetos de secretária:</p>
+      <ul>
+        <li>15 a 20% de enchimento chega;</li>
+        <li>3 paredes (perímetros) em vez de 2 tornam a peça muito mais rígida;</li>
+        <li>mais camadas no topo e na base evitam que se vejam os buracos do enchimento.</li>
+      </ul>
+      <p>Subir o enchimento para 100% quase nunca vale a pena: gasta muito mais material e tempo, e a peça fica pouco mais forte.</p>
+
+      <h2>A orientação muda tudo</h2>
+      <p>As peças impressas são mais fracas entre camadas. Se um suporte vai levar peso, imprime-o de forma a que as camadas não fiquem alinhadas com a direção em que ele vai partir. Muitas vezes basta deitar a peça de lado para ficar várias vezes mais resistente.</p>
+      <p>A orientação também decide onde ficam os suportes de impressão. Uma peça bem virada pode não precisar de nenhum, o que poupa material e deixa um acabamento mais limpo.</p>
+
+      <h2>Folgas para peças que encaixam</h2>
+      <p>Uma peça que encaixa noutra nunca deve ter exatamente a mesma medida. Uma regra que costuma funcionar:</p>
+      <ul>
+        <li>cerca de <strong>0,2 mm</strong> de folga para um encaixe apertado;</li>
+        <li>cerca de <strong>0,3 a 0,4 mm</strong> para peças que deslizam ou rodam, como tampas e fidgets.</li>
+      </ul>
+      <p>Cada impressora é diferente. Antes de imprimires uma peça grande, imprime um teste pequeno com as várias folgas e vê qual resulta na tua.</p>
+
+      <h2>Primeira camada e acabamento</h2>
+      <ul>
+        <li>Mantém a base limpa. Gordura dos dedos é a causa mais comum de peças que se soltam a meio.</li>
+        <li>Uma primeira camada um pouco mais lenta poupa muitas impressões falhadas.</li>
+        <li>Arredondar ligeiramente as arestas de baixo (chanfro) evita a "pata de elefante" e as peças encaixam melhor.</li>
+      </ul>
+
+      <h2>Desenhar para uso real</h2>
+      <p>Antes de desenhar, mede o objeto que a peça vai segurar e pensa em como vai ser usada todos os dias. Um organizador bonito que obriga a tirar tudo para chegar a uma caneta acaba esquecido numa gaveta. As melhores peças que fiz resolvem um problema pequeno e concreto.</p>
+
+      <p><a class="cta" href="/driprints/">Ver a DriPrints</a></p>
+
+      <h2>Mais guias</h2>
+      <ul>
+        <li><a href="/guias/drircade-rankings/">Como subir nos rankings do drircade</a></li>
+        <li><a href="/guias/worst-answer-wins-regras/">Worst Answer Wins: regras, dicas e como jogar em grupo</a></li>
+        <li><a href="/guias/programar-todos-os-dias/">Como criar o hábito de programar todos os dias</a></li>
+      </ul>
+    </main>
+    <footer>
+      <span>© 2026 driorbit</span>
+      <a href="/">Planeta</a>
+      <a href="/guias/">Guias</a>
+      <a href="/novidades/">Novidades</a>
+      <a href="/sobre/">Sobre e contacto</a>
+      <a href="/privacidade/">Política de privacidade</a>
+      <a href="/termos/">Termos de utilização</a>
+    </footer>
+  </body>
+</html>
