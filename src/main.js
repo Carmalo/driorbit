@@ -8,7 +8,7 @@ import * as S from './shaders.js';
 import { createClient } from '@supabase/supabase-js';
 import { initMusic, setInside, motion, lean, station, satellite, launch } from './music.js';
 
-const VERSION = '20261209a';
+const VERSION = '20261218a';
 const FAMOUS = 'drircade';
 const SITES = [
   { slug: 'drircade', name: 'drircade', about: 'Arcade de mini-jogos', lat: 41.44, lon: -8.29, color: 0xffc35a },
@@ -16,6 +16,7 @@ const SITES = [
   { slug: 'streakwall', name: 'Streak Wall', about: 'Streaks diárias de código', lat: -24.8, lon: 112.4, color: 0x7dff9b },
   { slug: 'roomdesigner', name: 'The Room Designer', about: 'Desenha o teu quarto em 3D', lat: -31.6, lon: -68.3, color: 0xa98bff },
   { slug: 'driprints', name: 'DriPrints', about: 'Objetos úteis, impressos em 3D', lat: 6.4, lon: -141.7, color: 0x5ee7ff },
+  { slug: 'vinte', name: 'vinte', about: 'Treino para os exames nacionais', lat: 30.5, lon: 168.4, color: 0xc6f432 },
 ];
 const FAMOUS_I = SITES.findIndex((s) => s.slug === FAMOUS);
 

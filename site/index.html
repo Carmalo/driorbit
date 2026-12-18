@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#04050a" />
-    <meta name="description" content="Jogos e ferramentas gratuitas feitas em Portugal: a arcada drircade, o jogo de festa Worst Answer Wins, Streak Wall, The Room Designer e DriPrints, num só planeta." />
+    <meta name="description" content="Jogos e ferramentas gratuitas feitas em Portugal: a arcada drircade, o jogo de festa Worst Answer Wins, Streak Wall, The Room Designer, DriPrints e o vinte, treino para os exames nacionais, num só planeta." />
     <title>driorbit – jogos e ferramentas grátis num planeta 3D</title>
     <link rel="canonical" href="https://driorbit.com/" />
     <meta property="og:type" content="website" />
@@ -196,6 +196,7 @@
         <li><a class="row" href="./streakwall/"><span class="idx">03</span><span class="meta"><span class="name">Streak Wall</span><span class="about">Streaks diárias de código</span></span></a></li>
         <li><a class="row" href="./roomdesigner/"><span class="idx">04</span><span class="meta"><span class="name">The Room Designer</span><span class="about">Desenha o teu quarto em 3D</span></span></a></li>
         <li><a class="row" href="./driprints/"><span class="idx">05</span><span class="meta"><span class="name">DriPrints</span><span class="about">Objetos úteis, impressos em 3D</span></span></a></li>
+        <li><a class="row" href="./vinte/"><span class="idx">06</span><span class="meta"><span class="name">vinte</span><span class="about">Treino para os exames nacionais</span></span></a></li>
       </ol>
     </main>
     <nav id="legal" aria-label="Informação">
@@ -240,7 +241,7 @@
         try { var c = document.createElement('canvas'); ok = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) {}
         if (ok) return;
         window.__noGL = true;
-        var S = [['drircade', 'drircade', 'Arcade de mini-jogos'], ['worstanswerwins', 'Worst Answer Wins', 'Jogo de festa com código de sala'], ['streakwall', 'Streak Wall', 'Streaks diárias de código'], ['roomdesigner', 'The Room Designer', 'Desenha o teu quarto em 3D'], ['driprints', 'DriPrints', 'Objetos úteis, impressos em 3D']];
+        var S = [['drircade', 'drircade', 'Arcade de mini-jogos'], ['worstanswerwins', 'Worst Answer Wins', 'Jogo de festa com código de sala'], ['streakwall', 'Streak Wall', 'Streaks diárias de código'], ['roomdesigner', 'The Room Designer', 'Desenha o teu quarto em 3D'], ['driprints', 'DriPrints', 'Objetos úteis, impressos em 3D'], ['vinte', 'vinte', 'Treino para os exames nacionais']];
         document.addEventListener('DOMContentLoaded', function () {
           var list = document.getElementById('list');
           list.innerHTML = S.map(function (s, i) { return '<li><a class="row" href="./' + s[0] + '/"><span class="idx">0' + (i + 1) + '</span><span class="meta"><span class="name">' + s[1] + '</span><span class="about">' + s[2] + '</span></span></a></li>'; }).join('');
@@ -249,6 +250,6 @@
         });
       })();
     </script>
-    <script type="module" src="./assets/driorbit-20261217a.js"></script>
+    <script type="module" src="./assets/driorbit-20261218a.js"></script>
   </body>
 </html>
